@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090711">
+<title>ABDAlMJEED STORE</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:#090711;
+ color:#fff;
+ font-family:Arial,sans-serif;
+}
+header{
+ padding:25px 15px;
+ text-align:center;
+ background:linear-gradient(135deg,#190d2b,#080710);
+ border-bottom:1px solid #43246b;
+}
+.logo{
+ font-size:27px;
+ font-weight:bold;
+ color:#bd83ff;
+ letter-spacing:2px;
+}
+.subtitle{color:#aaa;font-size:12px;margin-top:8px}
+.search{
+ padding:18px;
+}
+.search input{
+ width:100%;
+ padding:15px;
+ border-radius:12px;
+ border:1px solid #59358b;
+ background:#171222;
+ color:white;
+ outline:none;
+ font-size:15px;
+}
+.categories{
+ display:flex;
+ overflow-x:auto;
+ gap:9px;
+ padding:0 15px 18px;
+}
+.categories button{
+ white-space:nowrap;
+ background:#20142f;
+ border:1px solid #493064;
+ color:#fff;
+ padding:10px 17px;
+ border-radius:20px;
+}
+.categories button.active{
+ background:#8038c7;
+}
+.heading{
+ padding:5px 17px;
+ color:#c99aff;
+ font-size:18px;
+}
+.grid{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:12px;
+ padding:15px;
+}
+.game{
+ background:#171321;
+ border:1px solid #352345;
+ border-radius:13px;
+ overflow:hidden;
+}
+.cover{
+ width:100%;
+ aspect-ratio:3/4;
+ object-fit:cover;
+ background:#241a31;
+ display:block;
+}
+.info{padding:11px}
+.name{
+ font-size:15px;
+ font-weight:bold;
+ margin-bottom:9px;
+}
+.details{
+ font-size:12px;
+ color:#aaa;
+ line-height:1.9;
+}
+.download{
+ display:block;
+ margin-top:10px;
+ padding:10px;
+ text-align:center;
+ background:#7432b5;
+ color:white;
+ border-radius:8px;
+ text-decoration:none;
+ font-size:13px;
+}
+.download.disabled{
+ background:#393140;
+}
+footer{
+ text-align:center;
+ padding:25px;
+ color:#777;
+ border-top:1px solid #292034;
+ font-size:12px;
+}
+.empty{
+ text-align:center;
+ padding:40px 10px;
+ color:#aaa;
+ grid-column:1/-1;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div class="logo">ABDAlMJEED STORE</div>
+ <div class="subtitle">PREMIUM PLAYSTATION 4 LIBRARY</div>
+</header>
+
+<div class="search">
+ <input id="search" type="search"
+ placeholder="ابحث عن لعبة...">
+</div>
+
+<div class="categories" id="categories">
+ <button class="active" data-category="الكل">الكل</button>
+ <button data-category="أكشن">أكشن</button>
+ <button data-category="مغامرات">مغامرات</button>
+ <button data-category="رعب">رعب</button>
+ <button data-category="قتال">قتال</button>
+ <button data-category="سباق">سباق</button>
+ <button data-category="رياضة">رياضة</button>
+</div>
+
+<div class="heading">مكتبة الألعاب</div>
+<div class="grid" id="games">
+ <div class="empty">جاري تحميل الألعاب...</div>
+</div>
+
+<footer>
+ ABDAlMJEED STORE © 2026
+<br>PLAYSTATION 4 GAME LIBRARY
+</footer>
+
+<script>
+let allGames=[];
+let currentCategory="الكل";
+
+async function loadGames(){
+ try{
+  const response=await fetch('./games.json');
+  if(!response.ok) throw new Error();
+  allGames=await response.json();
+  showGames();
+ }catch(error){
+  document.getElementById('games').innerHTML=
+  '<div class="empty">تعذر تحميل المكتبة. تحقق من ملف games.json</div>';
+ }
+}
+
+function showGames(){
+ const search=document.getElementById('search').value.trim().toLowerCase();
+
+ const filtered=allGames.filter(game=>{
+  const name=String(game.name||'').toLowerCase();
+  const category=String(game.category||'');
+  const matchesName=name.includes(search);
+  const matchesCategory=currentCategory==='الكل'||category===currentCategory;
+  return matchesName&&matchesCategory;
+ });
+
+ const container=document.getElementById('games');
+
+ if(!filtered.length){
+  container.innerHTML='<div class="empty">لا توجد ألعاب حالياً</div>';
+  return;
+ }
+
+ container.innerHTML=filtered.map(game=>{
+  const image=game.image||'';
+  const url=game.url||game.download||'';
+
+  return `
+  <div class="game">
+   <img class="cover"
+   src="${escapeHTML(image)}"
+   alt="${escapeHTML(game.name||'Game')}"
+   onerror="this.style.opacity='.2'">
+
+   <div class="info">
+    <div class="name">${escapeHTML(game.name||'لعبة')}</div>
+    <div class="details">
+     التصنيف: ${escapeHTML(game.category||'غير محدد')}<br>
+     الحجم: ${escapeHTML(game.size||'غير محدد')}<br>
+     الإصدار: ${escapeHTML(game.version||'غير محدد')}
+    </div>
+
+    ${url
+     ? `<a class="download" href="${escapeHTML(url)}">تنزيل اللعبة</a>`
+     : `<span class="download disabled">الرابط غير متوفر</span>`
+    }
+   </div>
+  </div>`;
+ }).join('');
+}
+
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,c=>({
+ '&':'&amp;',
+ '<':'&lt;',
+ '>':'&gt;',
+ '"':'&quot;',
+ "'":'&#39;'
+ }[c]));
+}
+
+document.getElementById('search').addEventListener('input',showGames);
+
+document.getElementById('categories').addEventListener('click',e=>{
+ if(e.target.tagName!=='BUTTON')return;
+ currentCategory=e.target.dataset.category;
+ document.querySelectorAll('.categories button').forEach(b=>{
+  b.classList.toggle('active',b===e.target);
+ });
+ showGames();
+});
+
+loadGames();
+</script>
+
+</body>
+</html>

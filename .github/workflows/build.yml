@@ -1,0 +1,52 @@
+
+name: Build ABDAlMJEED STORE
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Download project
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y make curl libicu-dev clang lld
+
+      - name: Download OpenOrbis Toolchain
+        run: |
+          curl -L https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz -o oo.tar.gz
+          mkdir -p "$HOME/oo"
+          tar -xzf oo.tar.gz -C "$HOME/oo"
+          OO_ROOT="$(dirname "$(find "$HOME/oo" -name link.x | head -1)")"
+          echo "OO_PS4_TOOLCHAIN=$OO_ROOT" >> "$GITHUB_ENV"
+
+      - name: Prepare application
+        run: |
+          mkdir -p sce_sys/about
+          RS="$(find "$OO_PS4_TOOLCHAIN" -name right.sprx | head -1)"
+          if [ -n "$RS" ]; then
+            cp "$RS" sce_sys/about/right.sprx
+          fi
+
+      - name: Build PS4 application
+        run: |
+          CLANG="$(find "$OO_PS4_TOOLCHAIN" -name clang | head -1)"
+          CLANGXX="$(find "$OO_PS4_TOOLCHAIN" -name clang++ | head -1)"
+          LLD="$(find "$OO_PS4_TOOLCHAIN" -name ld.lld | head -1)"
+          make CC="${CLANG:-clang}" CXX="${CLANGXX:-clang++}" LD="${LLD:-ld.lld}"
+
+      - name: Upload PKG
+        uses: actions/upload-artifact@v4
+        with:
+          name: ABDAlMJEED-STORE-PKG
+          path: |
+            *.pkg
+            eboot.bin
+          if-no-files-found: error
+          retention-days: 30
